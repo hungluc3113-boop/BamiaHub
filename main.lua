@@ -65,4 +65,3 @@ task.spawn(function()
         if on then update() end
     end
 end)
-```
