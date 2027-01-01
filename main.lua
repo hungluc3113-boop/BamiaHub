@@ -1,67 +1,129 @@
-local P = game:GetService("Players")
-local L = P.LocalPlayer
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
 
-local G = Instance.new("ScreenGui")
-G.Name = "BamiaHubV4"
-G.Parent = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
+local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
 
-local B = Instance.new("TextButton", G)
-B.Size = UDim2.fromOffset(160, 45)
-B.Position = UDim2.new(0, 20, 0.3, 0)
-B.Text = "BAMIAHUB: OFF"
-
-local on = false
-local marks = {}
-
-local function clear()
-    for _,v in pairs(marks) do
-        v:Destroy()
-    end
-    table.clear(marks)
+local OldGui = PlayerGui:FindFirstChild("BamiaHubV4")
+if OldGui then
+    OldGui:Destroy()
 end
 
-local function update()
-    clear()
-    for _,p in pairs(P:GetPlayers()) do
-        if p ~= L and p.Character then
-            local h = p.Character:FindFirstChild("HumanoidRootPart")
-            local head = p.Character:FindFirstChild("Head")
-            if h and head then
-                local tag = Instance.new("BillboardGui")
-                tag.Size = UDim2.fromOffset(180, 45)
-                tag.StudsOffset = Vector3.new(0, 3, 0)
-                tag.AlwaysOnTop = true
-                tag.Adornee = head
-                tag.Parent = G
+local Gui = Instance.new("ScreenGui")
+Gui.Name = "BamiaHubV4"
+Gui.ResetOnSpawn = false
+Gui.Parent = PlayerGui
 
-                local text = Instance.new("TextLabel", tag)
-                text.Size = UDim2.fromScale(1, 1)
-                text.BackgroundTransparency = 1
-                text.TextColor3 = Color3.new(1, 1, 1)
-                text.TextScaled = true
-                text.Text = p.Name
-                table.insert(marks, tag)
+local Button = Instance.new("TextButton")
+Button.Size = UDim2.fromOffset(160, 45)
+Button.Position = UDim2.new(0, 20, 0.3, 0)
+Button.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+Button.TextColor3 = Color3.fromRGB(255, 255, 255)
+Button.TextSize = 18
+Button.Text = "BAMIAHUB: OFF"
+Button.Parent = Gui
+
+local Enabled = false
+local Marks = {}
+
+local function ClearMarks()
+    for Player, Tag in pairs(Marks) do
+        if Tag then
+            Tag:Destroy()
+        end
+        Marks[Player] = nil
+    end
+end
+
+local function AddMark(Player)
+    if Player == LocalPlayer then return end
+    if Marks[Player] then return end
+
+    local Character = Player.Character
+    if not Character then return end
+
+    local Head = Character:FindFirstChild("Head")
+    if not Head then return end
+
+    local Tag = Instance.new("BillboardGui")
+    Tag.Name = "BamiaPlayerTag"
+    Tag.Size = UDim2.fromOffset(180, 40)
+    Tag.StudsOffset = Vector3.new(0, 3, 0)
+    Tag.AlwaysOnTop = true
+    Tag.Adornee = Head
+    Tag.Parent = Gui
+
+    local Label = Instance.new("TextLabel")
+    Label.Size = UDim2.fromScale(1, 1)
+    Label.BackgroundTransparency = 1
+    Label.TextColor3 = Color3.fromRGB(255, 255, 255)
+    Label.TextStrokeTransparency = 0
+    Label.TextScaled = true
+    Label.Text = Player.Name
+    Label.Parent = Tag
+
+    Marks[Player] = Tag
+end
+
+local function UpdatePlayers()
+    if not Enabled then return end
+
+    for _, Player in ipairs(Players:GetPlayers()) do
+        if Player ~= LocalPlayer then
+            local Character = Player.Character
+
+            if Character then
+                local Head = Character:FindFirstChild("Head")
+
+                if Head then
+                    if not Marks[Player] or Marks[Player].Adornee ~= Head then
+                        if Marks[Player] then
+                            Marks[Player]:Destroy()
+                        end
+
+                        Marks[Player] = nil
+                        AddMark(Player)
+                    end
+                end
             end
+        end
+    end
+
+    for Player, Tag in pairs(Marks) do
+        if Player.Parent ~= Players or not Tag.Adornee or not Tag.Adornee.Parent then
+            Tag:Destroy()
+            Marks[Player] = nil
         end
     end
 end
 
-B.MouseButton1Click:Connect(function()
-    on = not on
-    B.Text = on and "BAMIAHUB: ON" or "BAMIAHUB: OFF"
-    if not on then clear() else update() end
+Button.MouseButton1Click:Connect(function()
+    Enabled = not Enabled
+
+    if Enabled then
+        Button.Text = "BAMIAHUB: ON"
+        UpdatePlayers()
+    else
+        Button.Text = "BAMIAHUB: OFF"
+        ClearMarks()
+    end
 end)
 
-P.PlayerAdded:Connect(function()
-    if on then task.wait(2) update() end
+Players.PlayerAdded:Connect(function(Player)
+    Player.CharacterAdded:Connect(function()
+        task.wait(1)
+        UpdatePlayers()
+    end)
 end)
 
-P.PlayerRemoving:Connect(function()
-    if on then task.wait() update() end
+Players.PlayerRemoving:Connect(function(Player)
+    if Marks[Player] then
+        Marks[Player]:Destroy()
+        Marks[Player] = nil
+    end
 end)
 
 task.spawn(function()
     while task.wait(1) do
-        if on then update() end
+        UpdatePlayers()
     end
-        end)
+end)
