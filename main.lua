@@ -64,4 +64,4 @@ task.spawn(function()
     while task.wait(1) do
         if on then update() end
     end
-end)
+        end)
