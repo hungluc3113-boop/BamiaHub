@@ -3,7 +3,7 @@ local L = P.LocalPlayer
 
 local G = Instance.new("ScreenGui")
 G.Name = "BamiaHubV4"
-G.Parent = game:GetService("CoreGui")
+G.Parent = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
 
 local B = Instance.new("TextButton", G)
 B.Size = UDim2.fromOffset(160, 45)
